@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital No-show Prediction AI</title>
+  <style>
+    :root{
+      --bg:#eef5ff;
+      --card:#ffffff;
+      --ink:#102033;
+      --muted:#607086;
+      --primary:#1769e0;
+      --primary2:#0fb5a9;
+      --danger:#e5484d;
+      --warning:#f59e0b;
+      --success:#16a34a;
+      --line:#dce7f5;
+      --soft:#f6f9ff;
+      --shadow:0 16px 35px rgba(20,60,120,.12);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 10% -5%, rgba(23,105,224,.22), transparent 34%),
+        radial-gradient(circle at 95% 0%, rgba(15,181,169,.24), transparent 30%),
+        linear-gradient(180deg,#f7fbff 0%,var(--bg) 100%);
+      min-height:100vh;
+    }
+    .app{max-width:1440px;margin:auto;padding:22px}
+    header{
+      display:grid;
+      grid-template-columns:1.4fr .6fr;
+      gap:18px;
+      align-items:stretch;
+      margin-bottom:18px;
+    }
+    .hero,.heroSide,.card{
+      background:rgba(255,255,255,.88);
+      border:1px solid rgba(255,255,255,.75);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+    .hero{padding:30px;position:relative;overflow:hidden}
+    .hero:after{
+      content:"";position:absolute;right:-50px;bottom:-70px;width:250px;height:250px;border-radius:50%;
+      background:linear-gradient(135deg,rgba(23,105,224,.14),rgba(15,181,169,.18));
+    }
+    .badge{display:inline-flex;gap:8px;align-items:center;background:#e8f1ff;color:#1251aa;border:1px solid #cfe1ff;border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px}
+    h1{font-size:38px;line-height:1.12;margin:14px 0 10px;letter-spacing:-.8px}
+    .subtitle{color:var(--muted);font-size:16px;line-height:1.65;max-width:850px}
+    .heroActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    button,.btn{
+      border:0;border-radius:14px;padding:11px 15px;font-weight:800;cursor:pointer;font-size:14px;
+      transition:.2s transform,.2s box-shadow,.2s background;
+    }
+    button:hover{transform:translateY(-1px)}
+    .primary{background:linear-gradient(135deg,var(--primary),#6b8dff);color:white;box-shadow:0 10px 20px rgba(23,105,224,.22)}
+    .teal{background:linear-gradient(135deg,var(--primary2),#6ee7d8);color:#053c39;box-shadow:0 10px 20px rgba(15,181,169,.18)}
+    .ghost{background:#f0f6ff;color:#16406e;border:1px solid #dbeafe}
+    .dangerBtn{background:#fff1f2;color:#b4232a;border:1px solid #fecdd3}
+    .heroSide{padding:20px;display:grid;gap:12px}
+    .miniStat{padding:16px;border-radius:18px;background:linear-gradient(135deg,#f9fbff,#eef7ff);border:1px solid var(--line)}
+    .miniStat .n{font-size:27px;font-weight:900}.miniStat .l{color:var(--muted);font-size:13px;margin-top:4px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+    .tab{padding:11px 14px;border-radius:999px;background:white;border:1px solid var(--line);box-shadow:0 6px 16px rgba(20,60,120,.06);color:#31506f}
+    .tab.active{background:#102033;color:white;border-color:#102033}
+    .grid{display:grid;grid-template-columns:390px 1fr;gap:18px;align-items:start}
+    .gridWide{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .card{padding:20px;margin-bottom:18px}
+    .card h2{margin:0 0 12px;font-size:21px}.card h3{margin:14px 0 10px;font-size:16px}.hint{font-size:13px;color:var(--muted);line-height:1.5}
+    label{display:block;font-size:13px;font-weight:800;color:#24405c;margin:10px 0 6px}
+    input,select,textarea{
+      width:100%;border:1px solid var(--line);border-radius:13px;padding:11px 12px;background:#fbfdff;color:var(--ink);font-size:14px;outline:none;
+    }
+    input:focus,select:focus,textarea:focus{border-color:#8bbcff;box-shadow:0 0 0 4px rgba(23,105,224,.09)}
+    textarea{min-height:92px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .resultBox{display:grid;grid-template-columns:170px 1fr;gap:18px;align-items:center}
+    .gaugeWrap{position:relative;width:160px;height:160px}.gauge{width:160px;height:160px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--success) 0deg,#e8edf5 0deg)}
+    .gauge:after{content:"";position:absolute;width:118px;height:118px;border-radius:50%;background:white;box-shadow:inset 0 0 0 1px var(--line)}
+    .gaugeText{position:absolute;text-align:center;z-index:2;left:0;right:0;top:52px}.gaugeText b{font-size:30px}.riskTag{display:inline-block;padding:7px 10px;border-radius:999px;font-size:13px;font-weight:900;margin-bottom:8px}
+    .low{background:#dcfce7;color:#166534}.mid{background:#fef3c7;color:#92400e}.high{background:#fee2e2;color:#991b1b}.critical{background:#ffe4e6;color:#9f1239}
+    table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:13px}th{text-align:left;color:#5d7188;font-weight:900;padding:8px}td{background:#fbfdff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px;vertical-align:top}td:first-child{border-left:1px solid var(--line);border-radius:13px 0 0 13px}td:last-child{border-right:1px solid var(--line);border-radius:0 13px 13px 0}.nowrap{white-space:nowrap}.pill{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;font-weight:800;font-size:12px}.pill.blue{background:#dbeafe;color:#1e40af}.pill.green{background:#dcfce7;color:#166534}.pill.orange{background:#ffedd5;color:#9a3412}.pill.red{background:#fee2e2;color:#991b1b}.pill.gray{background:#eef2f7;color:#475569}
+    .barItem{margin:10px 0}.barTop{display:flex;justify-content:space-between;font-size:13px;font-weight:800}.bar{height:11px;border-radius:999px;background:#edf2f8;overflow:hidden;margin-top:5px}.bar span{display:block;height:100%;background:linear-gradient(90deg,#1769e0,#0fb5a9);width:40%}
+    .metricGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric{background:linear-gradient(135deg,#f8fbff,#eef6ff);border:1px solid var(--line);border-radius:18px;padding:16px}.metric b{font-size:25px}.metric p{margin:4px 0 0;color:var(--muted);font-size:13px}
+    .timeline{display:grid;gap:10px}.step{display:flex;gap:12px;padding:12px;border-radius:16px;background:#fbfdff;border:1px solid var(--line)}.step .dot{min-width:31px;height:31px;border-radius:50%;background:#e8f1ff;color:#1756b5;display:grid;place-items:center;font-weight:900}.step strong{display:block}.step small{color:var(--muted);line-height:1.5}
+    .section{display:none}.section.active{display:block}.notice{padding:13px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:16px;color:#1e3a8a;font-size:13px;line-height:1.55}.warn{border-color:#fde68a;background:#fffbeb;color:#854d0e}.ok{border-color:#bbf7d0;background:#f0fdf4;color:#166534}.bad{border-color:#fecdd3;background:#fff1f2;color:#9f1239}
+    .cards2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.featureCard{border:1px solid var(--line);background:#fbfdff;border-radius:18px;padding:15px}.featureCard h3{margin:0 0 8px}.featureCard p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+    .phone{background:#0f172a;border-radius:26px;padding:12px;border:7px solid #111827;color:white;max-width:330px;margin:auto}.phone .screen{background:#f8fafc;color:#102033;border-radius:18px;padding:14px}.bubble{padding:10px 12px;border-radius:14px;margin:10px 0;font-size:13px;line-height:1.45}.bubble.in{background:#e0f2fe}.bubble.out{background:#dcfce7;margin-left:25px}.smallActions{display:flex;gap:7px;flex-wrap:wrap}.smallActions button{padding:8px 10px;font-size:12px;border-radius:11px}.footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}.switches{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.switch{background:#f8fbff;border:1px solid var(--line);border-radius:999px;padding:8px 10px;font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px}input[type=checkbox]{width:auto;accent-color:var(--primary)}.canvasWrap{background:#fbfdff;border:1px solid var(--line);border-radius:18px;padding:14px}canvas{width:100%;height:220px}.scoreLine{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);background:#fbfdff;border-radius:14px;padding:10px;margin:8px 0}.scoreLine strong{font-size:14px}.scoreLine span{font-weight:900}.copyBox{position:relative}.copyBox textarea{font-family:inherit;line-height:1.5}.copyBtn{position:absolute;right:9px;top:9px;padding:6px 9px;border-radius:9px;background:#102033;color:white;font-size:12px}.sr{position:absolute;left:-9999px}
+    @media(max-width:1050px){header,.grid,.gridWide{grid-template-columns:1fr}.metricGrid{grid-template-columns:repeat(2,1fr)}.cards3{grid-template-columns:1fr}.resultBox{grid-template-columns:1fr}.gaugeWrap{margin:auto}.cards2{grid-template-columns:1fr}}
+    @media(max-width:560px){.app{padding:12px}h1{font-size:28px}.row,.row3,.metricGrid{grid-template-columns:1fr}.tabs{position:sticky;top:0;background:rgba(238,245,255,.9);z-index:10;padding:8px 0}.tab{font-size:12px}.card{padding:15px}table{font-size:12px}}
+    @media print{body{background:white}.tabs,.heroActions,button,.smallActions,.copyBtn{display:none!important}.card,.hero,.heroSide{box-shadow:none;border:1px solid #ddd}.section{display:block}.app{max-width:none}.grid,.gridWide,header{grid-template-columns:1fr}.footer{display:none}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="hero">
+        <span class="badge">🏥 AI for Hospital Queue Optimization</span>
+        <h1>Hospital No-show Prediction AI</h1>
+        <p class="subtitle">เว็บแอปต้นแบบสำหรับทำนายผู้ป่วยที่มีโอกาส “ไม่มาตามนัด” ด้วยแนวคิด Logistic Regression + XGBoost แล้วจัดลำดับการส่ง reminder แบบอัตโนมัติ เพื่อลดคิวเสีย ลดภาระเจ้าหน้าที่ และเพิ่มโอกาสให้ผู้ป่วยรายอื่นเข้าถึงบริการได้เร็วขึ้น</p>
+        <div class="heroActions">
+          <button class="primary" onclick="goTab('predict')">เริ่มทำนายผู้ป่วย</button>
+          <button class="teal" onclick="goTab('queue')">ดู Queue Recovery</button>
+          <button class="ghost" onclick="loadDemoData()">โหลดข้อมูลตัวอย่าง</button>
+          <button class="ghost" onclick="window.print()">พิมพ์รายงาน</button>
+        </div>
+      </div>
+      <div class="heroSide">
+        <div class="miniStat"><div class="n" id="topRisk">0</div><div class="l">ผู้ป่วยเสี่ยงสูงที่ควรติดตามก่อน</div></div>
+        <div class="miniStat"><div class="n" id="savedSlots">0</div><div class="l">คิวที่คาดว่ากู้คืนได้จาก reminder</div></div>
+        <div class="miniStat"><div class="n" id="workload">0 นาที</div><div class="l">เวลางานเจ้าหน้าที่ที่ระบบช่วยจัดลำดับ</div></div>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Main menu">
+      <button class="tab active" data-tab="predict" onclick="goTab('predict')">1) Predict</button>
+      <button class="tab" data-tab="batch" onclick="goTab('batch')">2) Batch List</button>
+      <button class="tab" data-tab="queue" onclick="goTab('queue')">3) Queue Recovery</button>
+      <button class="tab" data-tab="reminder" onclick="goTab('reminder')">4) Reminder Center</button>
+      <button class="tab" data-tab="analytics" onclick="goTab('analytics')">5) Analytics</button>
+      <button class="tab" data-tab="model" onclick="goTab('model')">6) ML Model</button>
+      <button class="tab" data-tab="competition" onclick="goTab('competition')">7) Pitch</button>
+    </nav>
+
+    <section id="predict" class="section active">
+      <div class="grid">
+        <div class="card">
+          <h2>ข้อมูลนัดหมายผู้ป่วย</h2>
+          <p class="hint">กรอกข้อมูลที่โรงพยาบาลมีอยู่จริง เช่น ประวัติ no-show ระยะเวลารอคิว แผนก และการตอบกลับ reminder ระบบจะคำนวณ risk score และแนะนำวิธีติดตาม</p>
+          <div class="row">
+            <div><label>รหัสผู้ป่วย</label><input id="patientId" value="HN-20491"></div>
+            <div><label>ชื่อย่อ/นามแฝง</label><input id="patientName" value="Patient A"></div>
+          </div>
+          <div class="row">
+            <div><label>แผนก</label><select id="department"><option>อายุรกรรม</option><option>ศัลยกรรม</option><option>กุมารเวช</option><option>สูตินรีเวช</option><option>จิตเวช</option><option>กายภาพบำบัด</option><option>ทันตกรรม</option><option>โรคเรื้อรัง NCD</option></select></div>
+            <div><label>ประเภทนัด</label><select id="visitType"><option>ติดตามอาการ</option><option>รับยาเดิม</option><option>ตรวจเฉพาะทาง</option><option>ตรวจเลือด/ผลแล็บ</option><option>กายภาพต่อเนื่อง</option><option>นัดครั้งแรก</option></select></div>
+          </div>
+          <div class="row3">
+            <div><label>อายุ</label><input id="age" type="number" value="52" min="0" max="110"></div>
+            <div><label>ระยะทางจาก รพ. (กม.)</label><input id="distance" type="number" value="18" min="0"></div>
+            <div><label>เวลานัด</label><select id="timeSlot"><option>เช้า 08:00-10:00</option><option>สาย 10:00-12:00</option><option>บ่าย 13:00-15:00</option><option>เย็น 15:00-17:00</option></select></div>
+          </div>
+          <div class="row3">
+            <div><label>จำนวน no-show ใน 12 เดือน</label><input id="pastNoShow" type="number" value="2" min="0" max="20"></div>
+            <div><label>จำนวนครั้งที่มาตรงนัด</label><input id="pastShow" type="number" value="5" min="0" max="50"></div>
+            <div><label>จำนวนวันก่อนถึงนัด</label><input id="daysUntil" type="number" value="9" min="0" max="365"></div>
+          </div>
+          <div class="row">
+            <div><label>รอคิวมานาน (วัน)</label><input id="leadTime" type="number" value="38" min="0" max="365"></div>
+            <div><label>ค่าใช้จ่ายเดินทางโดยประมาณ (บาท)</label><input id="travelCost" type="number" value="180" min="0"></div>
+          </div>
+          <div class="row">
+            <div><label>ช่องทางติดต่อหลัก</label><select id="contactChannel"><option>LINE OA</option><option>SMS</option><option>โทรศัพท์</option><option>อีเมล</option><option>ไม่มีข้อมูลติดต่อ</option></select></div>
+            <div><label>การตอบกลับ reminder ล่าสุด</label><select id="lastResponse"><option>ไม่เคยส่ง</option><option>ตอบยืนยันมา</option><option>อ่านแต่ไม่ตอบ</option><option>ติดต่อไม่ได้</option><option>ขอเลื่อนนัด</option></select></div>
+          </div>
+          <div class="switches">
+            <label class="switch"><input id="chronic" type="checkbox" checked> โรคเรื้อรัง</label>
+            <label class="switch"><input id="elderlySupport" type="checkbox"> ต้องมีผู้พามา</label>
+            <label class="switch"><input id="badWeather" type="checkbox"> สภาพอากาศ/เดินทางเสี่ยง</label>
+            <label class="switch"><input id="insuranceIssue" type="checkbox"> มีปัญหาสิทธิรักษา</label>
+          </div>
+          <div class="heroActions">
+            <button class="primary" onclick="predictSingle()">คำนวณ No-show Risk</button>
+            <button class="ghost" onclick="addCurrentToBatch()">เพิ่มเข้า Batch List</button>
+            <button class="ghost" onclick="randomPatient()">สุ่มเคส</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h2>ผลการทำนาย</h2>
+            <div class="resultBox">
+              <div class="gaugeWrap">
+                <div class="gauge" id="riskGauge"></div>
+                <div class="gaugeText"><b id="riskPct">0%</b><br><span class="hint">No-show risk</span></div>
+              </div>
+              <div>
+                <span id="riskLabel" class="riskTag low">LOW RISK</span>
+                <h2 id="riskTitle">ยังไม่ได้คำนวณ</h2>
+                <p id="riskAdvice" class="hint">กดคำนวณเพื่อดูผลการทำนาย คำอธิบายปัจจัยเสี่ยง และแผน reminder ที่เหมาะสม</p>
+                <div class="scoreLine"><strong>Priority Score สำหรับเจ้าหน้าที่</strong><span id="priorityScore">0</span></div>
+                <div class="scoreLine"><strong>คาดว่าจะกู้คืนคิวได้</strong><span id="recoverProb">0%</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="gridWide">
+            <div class="card">
+              <h2>Explainable AI: เหตุผลที่เสี่ยง</h2>
+              <div id="featureImportance"></div>
+            </div>
+            <div class="card">
+              <h2>แผนดำเนินการแนะนำ</h2>
+              <div class="timeline" id="actionPlan"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>ข้อความ reminder ที่ระบบสร้างให้</h2>
+            <div class="copyBox">
+              <button class="copyBtn" onclick="copyText('singleTemplate')">Copy</button>
+              <textarea id="singleTemplate" readonly>กรอกข้อมูลและกดคำนวณ เพื่อสร้างข้อความแจ้งเตือนผู้ป่วย</textarea>
+            </div>
+            <p class="hint">หมายเหตุ: เวอร์ชันแข่งขันนี้เป็นต้นแบบ การส่งจริงควรเชื่อมต่อ LINE OA/SMS Gateway/ระบบ HIS และต้องได้รับความยินยอมตาม PDPA</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="batch" class="section">
+      <div class="card">
+        <h2>Batch Prediction สำหรับรายชื่อผู้ป่วยทั้งวัน</h2>
+        <p class="hint">ระบบเรียงลำดับผู้ป่วยตามความเสี่ยงและความคุ้มค่าของการติดตาม เพื่อให้เจ้าหน้าที่เริ่มจากรายที่สำคัญที่สุดก่อน</p>
+        <div class="heroActions">
+          <button class="primary" onclick="loadDemoData()">โหลดข้อมูลตัวอย่าง 18 ราย</button>
+          <button class="teal" onclick="runBatchPrediction()">Run Batch Prediction</button>
+          <button class="ghost" onclick="downloadCSV()">Export CSV</button>
+          <button class="dangerBtn" onclick="clearBatch()">ล้างรายการ</button>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h2>นำเข้าข้อมูล CSV</h2>
+          <p class="hint">วางข้อมูลรูปแบบ: HN,ชื่อ,แผนก,อายุ,ระยะทาง,no_show,show,days_until,lead_time,channel,response</p>
+          <textarea id="csvInput" placeholder="HN-1001,Patient X,อายุรกรรม,61,12,1,6,3,22,LINE OA,อ่านแต่ไม่ตอบ"></textarea>
+          <div class="heroActions"><button class="ghost" onclick="importCSV()">Import CSV</button><button class="ghost" onclick="fillSampleCSV()">ตัวอย่าง CSV</button></div>
+          <div class="notice warn">ฟังก์ชันนี้ออกแบบให้เหมาะกับข้อมูลโรงพยาบาลจริง เช่น export จาก HIS แล้วนำเข้าเพื่อติดตามก่อนวันนัด</div>
+        </div>
+        <div class="card">
+          <h2>สรุปผล Batch</h2>
+          <div class="metricGrid">
+            <div class="metric"><b id="mTotal">0</b><p>นัดหมายทั้งหมด</p></div>
+            <div class="metric"><b id="mHigh">0</b><p>เสี่ยงสูง/วิกฤต</p></div>
+            <div class="metric"><b id="mReminder">0</b><p>ควรส่ง reminder</p></div>
+            <div class="metric"><b id="mExpected">0</b><p>คิวคาดว่าจะเสีย</p></div>
+          </div>
+          <div class="canvasWrap" style="margin-top:12px"><canvas id="riskChart" width="900" height="260"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Prioritized Patient List</h2>
+        <div style="overflow:auto"><table id="batchTable"><thead><tr><th>Priority</th><th>ผู้ป่วย</th><th>แผนก</th><th>Risk</th><th>เหตุผลหลัก</th><th>Action</th><th>สถานะ</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="queue" class="section">
+      <div class="card">
+        <h2>Queue Recovery Dashboard</h2>
+        <p class="hint">เมื่อพบผู้ป่วยเสี่ยงไม่มาตามนัด ระบบจะช่วยเลือกแผนติดตาม และถ้ายังไม่ยืนยัน จะเสนอการเติมคิวจาก waitlist เพื่อลดเวลาว่างของแพทย์</p>
+      </div>
+      <div class="metricGrid">
+        <div class="metric"><b id="qRisk">0</b><p>คิวเสี่ยงไม่มา</p></div>
+        <div class="metric"><b id="qRecover">0</b><p>คิวที่คาดว่ารักษาไว้ได้</p></div>
+        <div class="metric"><b id="qOpen">0</b><p>คิวที่ควรเปิดให้ Waitlist</p></div>
+        <div class="metric"><b id="qMoney">0</b><p>มูลค่าคิวที่ลดการสูญเสียโดยประมาณ</p></div>
+      </div>
+      <div class="gridWide" style="margin-top:18px">
+        <div class="card">
+          <h2>คิวที่ควรติดตามด่วน</h2>
+          <div id="urgentQueue"></div>
+        </div>
+        <div class="card">
+          <h2>Waitlist Matching</h2>
+          <p class="hint">ระบบจับคู่ผู้ป่วยสำรองตามแผนกและความเร่งด่วน หากมีคิวเสี่ยงสูงที่ยังไม่ยืนยัน</p>
+          <div id="waitlistBox"></div>
+          <div class="heroActions"><button class="teal" onclick="matchWaitlist()">จับคู่ Waitlist</button><button class="ghost" onclick="simulateConfirmations()">จำลองผลตอบกลับ</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reminder" class="section">
+      <div class="grid">
+        <div class="card">
+          <h2>Reminder Center</h2>
+          <p class="hint">ออกแบบ workflow ให้ใช้งานได้จริง: ส่ง 3 วันก่อนนัด, 1 วันก่อนนัด, และเช้าวันนัด โดยปรับช่องทางตามระดับความเสี่ยง</p>
+          <div class="timeline">
+            <div class="step"><div class="dot">1</div><div><strong>T-3 วัน: Soft Reminder</strong><small>LINE OA/SMS แจ้งวัน เวลา แผนก เอกสารที่ต้องเตรียม และปุ่มยืนยัน/เลื่อนนัด</small></div></div>
+            <div class="step"><div class="dot">2</div><div><strong>T-1 วัน: Confirmation</strong><small>หากยังไม่ตอบ ระบบส่งซ้ำพร้อมแผนที่ จุดจอดรถ และเบอร์ติดต่อ</small></div></div>
+            <div class="step"><div class="dot">3</div><div><strong>เช้าวันนัด: High Risk Call</strong><small>ผู้ป่วยเสี่ยงสูงหรือวิกฤตถูกส่งเข้า call list ให้เจ้าหน้าที่โทรก่อน</small></div></div>
+            <div class="step"><div class="dot">4</div><div><strong>Auto Queue Recovery</strong><small>ถ้าผู้ป่วยขอเลื่อนนัด ระบบส่งคิวให้ waitlist ที่ตรงแผนกทันที</small></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>ตัวอย่างหน้าจอข้อความผู้ป่วย</h2>
+          <div class="phone"><div class="screen">
+            <b>Hospital Reminder</b>
+            <div class="bubble in">แจ้งเตือนนัดหมาย: คุณมีนัดแผนกอายุรกรรม วันที่ 18/06/2569 เวลา 09:00 น.</div>
+            <div class="bubble in">กรุณากด “ยืนยันนัด” หรือ “ขอเลื่อนนัด” เพื่อช่วยให้โรงพยาบาลจัดคิวได้ดีขึ้น</div>
+            <div class="bubble out">ยืนยันนัด</div>
+            <div class="smallActions"><button class="teal">ยืนยันนัด</button><button class="ghost">ขอเลื่อนนัด</button><button class="ghost">โทรหา รพ.</button></div>
+          </div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>รายการส่ง Reminder</h2>
+        <div class="heroActions"><button class="primary" onclick="sendAllReminders()">จำลองส่ง reminder ทั้งหมด</button><button class="ghost" onclick="generateCallList()">สร้าง Call List</button></div>
+        <div style="overflow:auto"><table id="reminderTable"><thead><tr><th>ผู้ป่วย</th><th>Risk</th><th>ช่องทาง</th><th>ข้อความ</th><th>สถานะ</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="analytics" class="section">
+      <div class="gridWide">
+        <div class="card">
+          <h2>Hospital Impact Report</h2>
+          <div class="metricGrid">
+            <div class="metric"><b id="aNoShowRate">0%</b><p>อัตรา no-show คาดการณ์</p></div>
+            <div class="metric"><b id="aReduced">0%</b><p>คาดว่าลด no-show หลัง reminder</p></div>
+            <div class="metric"><b id="aWork">0 ชม.</b><p>เวลาที่เจ้าหน้าที่ประหยัดได้</p></div>
+            <div class="metric"><b id="aAccess">0</b><p>ผู้ป่วย waitlist ที่มีโอกาสได้คิวเร็วขึ้น</p></div>
+          </div>
+          <div class="canvasWrap" style="margin-top:14px"><canvas id="deptChart" width="900" height="260"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>Model Monitoring</h2>
+          <p class="hint">เพื่อใช้จริงในโรงพยาบาล ต้องติดตาม performance อย่างต่อเนื่อง ไม่ใช่ทำนายแล้วจบ</p>
+          <div class="scoreLine"><strong>Precision @ High Risk</strong><span id="precision">0.72</span></div>
+          <div class="scoreLine"><strong>Recall @ High Risk</strong><span id="recall">0.68</span></div>
+          <div class="scoreLine"><strong>AUC-ROC จำลอง</strong><span id="auc">0.81</span></div>
+          <div class="scoreLine"><strong>Data Drift Alert</strong><span class="pill green">ปกติ</span></div>
+          <div class="notice">แนวคิดใช้งานจริง: เชื่อมข้อมูลนัดหมายทุกคืน → ทำนายความเสี่ยง → ส่ง reminder อัตโนมัติ → เก็บผลว่ามา/ไม่มา → retrain model รายเดือน</div>
+        </div>
+      </div>
+      <div class="cards3">
+        <div class="featureCard"><h3>ลดคิวเสีย</h3><p>จัดการคิวเสี่ยงก่อนถึงวันนัด ลดเวลาว่างของแพทย์และห้องตรวจ</p></div>
+        <div class="featureCard"><h3>ลดภาระเจ้าหน้าที่</h3><p>ไม่ต้องโทรทุกคน แต่โทรเฉพาะรายที่ risk สูงและมีโอกาสกู้คืนคิวมาก</p></div>
+        <div class="featureCard"><h3>เพิ่มความเป็นธรรม</h3><p>ผู้ป่วยใน waitlist ได้รับโอกาสแทนคิวว่าง โดยดูจากแผนกและความเร่งด่วน</p></div>
+      </div>
+    </section>
+
+    <section id="model" class="section">
+      <div class="gridWide">
+        <div class="card">
+          <h2>ML Model Design</h2>
+          <div class="timeline">
+            <div class="step"><div class="dot">D</div><div><strong>Data Sources</strong><small>Appointment, demographic, history no-show, reminder response, distance, clinic load, weather/holiday, transportation difficulty</small></div></div>
+            <div class="step"><div class="dot">F</div><div><strong>Feature Engineering</strong><small>no-show rate, days until appointment, lead time, visit type, response behavior, contact availability, department demand</small></div></div>
+            <div class="step"><div class="dot">M</div><div><strong>Model</strong><small>Logistic Regression ใช้อธิบายง่าย + XGBoost จับความสัมพันธ์ซับซ้อน แล้วทำ ensemble risk score</small></div></div>
+            <div class="step"><div class="dot">A</div><div><strong>Action Layer</strong><small>Risk score → reminder strategy → call list → waitlist matching → feedback loop</small></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Threshold Simulator</h2>
+          <label>Risk Threshold สำหรับส่ง Reminder: <span id="thresholdText">45%</span></label>
+          <input id="threshold" type="range" min="10" max="90" value="45" oninput="updateThreshold()">
+          <div class="metricGrid" style="margin-top:12px">
+            <div class="metric"><b id="tSend">0</b><p>จำนวนที่จะส่ง</p></div>
+            <div class="metric"><b id="tMiss">0</b><p>อาจพลาดรายเสี่ยง</p></div>
+            <div class="metric"><b id="tWork">0</b><p>ภาระงานโทร</p></div>
+            <div class="metric"><b id="tSave">0</b><p>คิวคาดว่าช่วยได้</p></div>
+          </div>
+          <p class="hint">Threshold ต่ำ = ส่งเยอะ ลดพลาด แต่ภาระงานสูง / Threshold สูง = โทรน้อย แต่เสี่ยงพลาดผู้ป่วยบางราย</p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>ตัวอย่าง Python Pipeline สำหรับใช้งานจริง</h2>
+        <textarea readonly style="min-height:310px;font-family:Consolas,monospace;font-size:13px"># 1) Load hospital appointment data
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score, classification_report
+from xgboost import XGBClassifier
+
+X = df[["age", "distance_km", "past_no_show", "past_show", "lead_time", "days_until", "department", "visit_type", "last_response"]]
+y = df["no_show"]
+X = pd.get_dummies(X, drop_first=True)
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.2, stratify=y)
+logit = LogisticRegression(max_iter=1000, class_weight="balanced")
+xgb = XGBClassifier(max_depth=4, learning_rate=.05, n_estimators=300, subsample=.9)
+
+logit.fit(X_train, y_train)
+xgb.fit(X_train, y_train)
+
+risk = 0.4 * logit.predict_proba(X_test)[:,1] + 0.6 * xgb.predict_proba(X_test)[:,1]
+print("AUC", roc_auc_score(y_test, risk))
+
+# 2) Export daily risk list to reminder system
+# patient_id, appointment_id, risk_score, recommended_action</textarea>
+      </div>
+    </section>
+
+    <section id="competition" class="section">
+      <div class="card">
+        <h2>จุดขายสำหรับการแข่งขัน</h2>
+        <div class="cards3">
+          <div class="featureCard"><h3>1. แก้ปัญหาจริงของโรงพยาบาล</h3><p>No-show ทำให้คิวเสีย แพทย์เสียเวลา ผู้ป่วยอื่นรอนาน ระบบนี้แก้ที่ระดับ workflow ไม่ใช่แค่ทำนายตัวเลข</p></div>
+          <div class="featureCard"><h3>2. AI + Action</h3><p>ทำนาย risk แล้วแปลงเป็นการกระทำทันที เช่น ส่ง reminder โทรติดตาม หรือเติมคิวจาก waitlist</p></div>
+          <div class="featureCard"><h3>3. Explainable & Practical</h3><p>บอกเหตุผลว่าทำไมผู้ป่วยเสี่ยงสูง เจ้าหน้าที่จึงเชื่อถือและตัดสินใจได้</p></div>
+          <div class="featureCard"><h3>4. ใช้ข้อมูลที่มีอยู่แล้ว</h3><p>เริ่มจากข้อมูลนัดหมาย ประวัติ no-show ช่องทางติดต่อ และการตอบกลับ ไม่ต้องใช้อุปกรณ์แพง</p></div>
+          <div class="featureCard"><h3>5. วัดผลได้</h3><p>ตัวชี้วัดชัดเจน เช่น no-show rate, recovered slots, reminder response, staff workload, patient access</p></div>
+          <div class="featureCard"><h3>6. ขยายผลได้</h3><p>ใช้ได้กับ OPD, ทันตกรรม, กายภาพ, NCD clinic และคลินิกเฉพาะทางที่มีคิวรอนาน</p></div>
+        </div>
+      </div>
+      <div class="gridWide">
+        <div class="card">
+          <h2>Problem-Solution Pitch</h2>
+          <div class="notice"><b>Problem:</b> ผู้ป่วยบางส่วนไม่มาตามนัด ทำให้เกิดคิวว่างโดยไม่จำเป็น ขณะที่ผู้ป่วยอีกจำนวนมากยังรอคิว</div><br>
+          <div class="notice ok"><b>Solution:</b> ระบบ AI ทำนายความเสี่ยง no-show ล่วงหน้า จัดลำดับ reminder และกู้คืนคิวด้วย waitlist matching</div><br>
+          <div class="notice warn"><b>Impact:</b> ลดคิวเสีย ลดภาระเจ้าหน้าที่ เพิ่มประสิทธิภาพ OPD และช่วยให้ผู้ป่วยเข้าถึงบริการเร็วขึ้น</div>
+        </div>
+        <div class="card">
+          <h2>Evaluation สำหรับรายงานผล</h2>
+          <div class="scoreLine"><strong>Model Metric</strong><span>AUC, Precision, Recall, F1</span></div>
+          <div class="scoreLine"><strong>Hospital Metric</strong><span>No-show Rate ลดลง</span></div>
+          <div class="scoreLine"><strong>Operation Metric</strong><span>เวลาที่เจ้าหน้าที่ใช้โทรลดลง</span></div>
+          <div class="scoreLine"><strong>Patient Metric</strong><span>การยืนยันนัด/เลื่อนนัดเร็วขึ้น</span></div>
+          <div class="scoreLine"><strong>Ethics Metric</strong><span>PDPA, Consent, Audit log</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Privacy & Safety by Design</h2>
+        <div class="cards3">
+          <div class="featureCard"><h3>ใช้ข้อมูลเท่าที่จำเป็น</h3><p>แสดงชื่อเป็นนามแฝงใน dashboard และเก็บเฉพาะข้อมูลที่เกี่ยวกับนัดหมาย</p></div>
+          <div class="featureCard"><h3>Human-in-the-loop</h3><p>AI แนะนำ เจ้าหน้าที่เป็นผู้ตัดสินใจขั้นสุดท้าย โดยเฉพาะการเลื่อนคิวหรือโทรติดตาม</p></div>
+          <div class="featureCard"><h3>ไม่ลงโทษผู้ป่วย</h3><p>ใช้เพื่อช่วยเตือนและอำนวยความสะดวก ไม่ใช้เพื่อตัดสิทธิ์การรักษา</p></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">Hospital No-show Prediction AI Prototype | Logistic Regression + XGBoost concept | Single-file HTML demo</div>
+  </div>
+
+<script>
+let patients = [];
+let lastPrediction = null;
+const waitlist = [
+  {name:'WL-001', dept:'อายุรกรรม', urgency:'สูง', days:42},
+  {name:'WL-002', dept:'กายภาพบำบัด', urgency:'กลาง', days:21},
+  {name:'WL-003', dept:'ทันตกรรม', urgency:'สูง', days:34},
+  {name:'WL-004', dept:'โรคเรื้อรัง NCD', urgency:'สูง', days:57},
+  {name:'WL-005', dept:'จิตเวช', urgency:'กลาง', days:29},
+  {name:'WL-006', dept:'สูตินรีเวช', urgency:'สูง', days:18}
+];
+
+function sigmoid(x){return 1/(1+Math.exp(-x));}
+function clamp(x,min,max){return Math.max(min,Math.min(max,x));}
+function pct(x){return Math.round(x*100)+'%';}
+function thaiDatePlus(days){const d=new Date();d.setDate(d.getDate()+Number(days||0));return d.toLocaleDateString('th-TH',{day:'2-digit',month:'2-digit',year:'numeric'});}
+
+function getFormData(){
+  return {
+    id: val('patientId'), name: val('patientName'), dept: val('department'), visitType: val('visitType'),
+    age: num('age'), distance: num('distance'), timeSlot: val('timeSlot'), pastNoShow: num('pastNoShow'), pastShow: num('pastShow'),
+    daysUntil: num('daysUntil'), leadTime: num('leadTime'), travelCost: num('travelCost'), channel: val('contactChannel'), response: val('lastResponse'),
+    chronic: checked('chronic'), elderlySupport: checked('elderlySupport'), badWeather: checked('badWeather'), insuranceIssue: checked('insuranceIssue'), status:'ยังไม่ส่ง'
+  };
+}
+function val(id){return document.getElementById(id).value}
+function num(id){return Number(document.getElementById(id).value || 0)}
+function checked(id){return document.getElementById(id).checked}
+
+function modelPredict(p){
+  const noShowRate = p.pastNoShow / Math.max(1,(p.pastNoShow+p.pastShow));
+  const responseRisk = {'ตอบยืนยันมา':-.55,'อ่านแต่ไม่ตอบ':.25,'ติดต่อไม่ได้':.65,'ขอเลื่อนนัด':.55,'ไม่เคยส่ง':.15}[p.response] ?? .1;
+  const channelRisk = {'ไม่มีข้อมูลติดต่อ':.65,'โทรศัพท์':.15,'SMS':.10,'LINE OA':-.05,'อีเมล':.18}[p.channel] ?? .1;
+  const deptRisk = {'จิตเวช':.22,'กายภาพบำบัด':.18,'ทันตกรรม':.16,'อายุรกรรม':.08,'โรคเรื้อรัง NCD':.10,'กุมารเวช':.05,'สูตินรีเวช':.04,'ศัลยกรรม':.02}[p.dept] ?? .06;
+  const visitRisk = {'นัดครั้งแรก':.18,'กายภาพต่อเนื่อง':.17,'รับยาเดิม':.06,'ติดตามอาการ':.08,'ตรวจเฉพาะทาง':.04,'ตรวจเลือด/ผลแล็บ':.03}[p.visitType] ?? .05;
+  const timeRisk = p.timeSlot.includes('เช้า') ? .10 : p.timeSlot.includes('เย็น') ? .07 : 0;
+  let logit = -1.55
+    + 2.25*noShowRate
+    + 0.022*p.distance
+    + 0.012*p.leadTime
+    - 0.025*Math.min(p.daysUntil,20)
+    + responseRisk + channelRisk + deptRisk + visitRisk + timeRisk
+    + (p.travelCost>250?.18:0)
+    + (p.age>70?.12:0)
+    + (p.chronic?-.05:0)
+    + (p.elderlySupport?.25:0)
+    + (p.badWeather?.18:0)
+    + (p.insuranceIssue?.28:0);
+  const logistic = sigmoid(logit);
+  let xgbLike = logistic;
+  if(p.pastNoShow>=3 && p.response!=='ตอบยืนยันมา') xgbLike += .15;
+  if(p.channel==='ไม่มีข้อมูลติดต่อ') xgbLike += .12;
+  if(p.distance>25 && p.timeSlot.includes('เช้า')) xgbLike += .08;
+  if(p.daysUntil<=1 && p.response==='อ่านแต่ไม่ตอบ') xgbLike += .10;
+  if(p.leadTime>60 && p.visitType==='ตรวจเฉพาะทาง') xgbLike += .07;
+  if(p.response==='ตอบยืนยันมา') xgbLike -= .20;
+  xgbLike = clamp(xgbLike, .02, .96);
+  const risk = clamp(0.42*logistic + 0.58*xgbLike, .01, .98);
+  const recover = clamp(.62 - .35*risk + (p.channel==='LINE OA'? .12:0) + (p.response==='อ่านแต่ไม่ตอบ'? .06:0) - (p.channel==='ไม่มีข้อมูลติดต่อ'? .28:0), .05,.82);
+  const priority = Math.round((risk*70 + recover*20 + (p.leadTime>45?10:0))*10)/10;
+  const features = [
+    ['ประวัติ no-show เดิม', clamp(noShowRate*100,0,100)],
+    ['การตอบกลับ reminder', clamp((responseRisk+.6)/1.25*100,0,100)],
+    ['ระยะทาง/ค่าเดินทาง', clamp((p.distance*2 + p.travelCost/10),0,100)],
+    ['รอคิวนาน', clamp(p.leadTime*1.25,0,100)],
+    ['ช่องทางติดต่อ', clamp((channelRisk+.1)/.75*100,0,100)],
+    ['บริบทแผนก/ประเภทนัด', clamp((deptRisk+visitRisk)*230,0,100)],
+    ['ปัจจัยสนับสนุน/สิทธิรักษา', clamp((p.elderlySupport?30:0)+(p.badWeather?25:0)+(p.insuranceIssue?35:0),0,100)]
+  ].sort((a,b)=>b[1]-a[1]);
+  return {risk, logistic, xgbLike, recover, priority, features, reasons: features.slice(0,3).map(f=>f[0])};
+}
+function classify(r){
+  if(r>=.75) return {text:'CRITICAL RISK', cls:'critical', title:'เสี่ยงไม่มาตามนัดสูงมาก'};
+  if(r>=.55) return {text:'HIGH RISK', cls:'high', title:'เสี่ยงสูง ควรติดตามเชิงรุก'};
+  if(r>=.32) return {text:'MEDIUM RISK', cls:'mid', title:'เสี่ยงปานกลาง ควรส่ง reminder'};
+  return {text:'LOW RISK', cls:'low', title:'เสี่ยงต่ำ ติดตามตามปกติ'};
+}
+function predictSingle(){
+  const p = getFormData();
+  const pred = modelPredict(p); lastPrediction = {...p,...pred};
+  renderPrediction(lastPrediction);
+  updateReminderTemplate(lastPrediction);
+}
+function renderPrediction(pred){
+  const c = classify(pred.risk);
+  const deg = Math.round(pred.risk*360);
+  const color = pred.risk>=.75?'#e11d48':pred.risk>=.55?'#e5484d':pred.risk>=.32?'#f59e0b':'#16a34a';
+  document.getElementById('riskGauge').style.background = `conic-gradient(${color} ${deg}deg,#e8edf5 ${deg}deg)`;
+  document.getElementById('riskPct').textContent = pct(pred.risk);
+  const lab = document.getElementById('riskLabel'); lab.className = 'riskTag '+c.cls; lab.textContent = c.text;
+  document.getElementById('riskTitle').textContent = c.title;
+  document.getElementById('riskAdvice').textContent = advice(pred);
+  document.getElementById('priorityScore').textContent = pred.priority;
+  document.getElementById('recoverProb').textContent = pct(pred.recover);
+  renderFeatures(pred.features);
+  renderActionPlan(pred);
+}
+function advice(pred){
+  if(pred.risk>=.75) return 'ควรโทรติดตามโดยเจ้าหน้าที่ภายใน 24 ชั่วโมง ส่งข้อความยืนยันนัด และเตรียม waitlist สำรองทันทีหากผู้ป่วยขอเลื่อน';
+  if(pred.risk>=.55) return 'ควรส่ง reminder แบบมีปุ่มยืนยัน และจัดเข้ารายการโทรหากไม่ตอบกลับภายใน 1 วัน';
+  if(pred.risk>=.32) return 'ควรส่ง reminder อัตโนมัติ พร้อมข้อมูลวัน เวลา แผนที่ เอกสาร และช่องทางเลื่อนนัด';
+  return 'ส่ง reminder มาตรฐานและติดตามตาม workflow ปกติ';
+}
+function renderFeatures(features){
+  const box = document.getElementById('featureImportance');
+  box.innerHTML = features.map(f=>`<div class="barItem"><div class="barTop"><span>${f[0]}</span><span>${Math.round(f[1])}</span></div><div class="bar"><span style="width:${Math.round(f[1])}%"></span></div></div>`).join('');
+}
+function renderActionPlan(pred){
+  const steps=[];
+  steps.push(['ส่งข้อความยืนยันนัด', `${pred.channel} | วันที่นัด ${thaiDatePlus(pred.daysUntil)} | ใส่ปุ่ม ยืนยัน/ขอเลื่อน`]);
+  if(pred.risk>=.55) steps.push(['ติดตามเชิงรุก', 'หากไม่ตอบภายใน 24 ชั่วโมง ให้เข้าสู่ call list ของเจ้าหน้าที่']);
+  if(pred.risk>=.75) steps.push(['เตรียม Waitlist', 'จับคู่ผู้ป่วยสำรองแผนกเดียวกัน เผื่อผู้ป่วยเดิมเลื่อนนัด']);
+  steps.push(['บันทึกผลลัพธ์', 'เก็บสถานะ มา/ไม่มา/เลื่อนนัด เพื่อนำไปปรับปรุง model']);
+  document.getElementById('actionPlan').innerHTML = steps.map((s,i)=>`<div class="step"><div class="dot">${i+1}</div><div><strong>${s[0]}</strong><small>${s[1]}</small></div></div>`).join('');
+}
+function updateReminderTemplate(p){
+  const msg = `แจ้งเตือนนัดหมายจากโรงพยาบาล\nเรียน ${p.name} (${p.id})\nคุณมีนัดแผนก${p.dept} ประเภท ${p.visitType} วันที่ ${thaiDatePlus(p.daysUntil)} ช่วงเวลา ${p.timeSlot}\nกรุณากดยืนยันนัด หรือแจ้งขอเลื่อนนัดล่วงหน้า เพื่อให้โรงพยาบาลจัดคิวให้ผู้ป่วยรายอื่นได้\nความสำคัญของการติดตาม: ${classify(p.risk).text} | Risk ${pct(p.risk)}`;
+  document.getElementById('singleTemplate').value = msg;
+}
+function addCurrentToBatch(){
+  const p=getFormData(); const pred=modelPredict(p); patients.push({...p,...pred}); renderAll(); alert('เพิ่มผู้ป่วยเข้า Batch List แล้ว');
+}
+function randomPatient(){
+  const depts=['อายุรกรรม','ศัลยกรรม','กุมารเวช','สูตินรีเวช','จิตเวช','กายภาพบำบัด','ทันตกรรม','โรคเรื้อรัง NCD'];
+  const visits=['ติดตามอาการ','รับยาเดิม','ตรวจเฉพาะทาง','ตรวจเลือด/ผลแล็บ','กายภาพต่อเนื่อง','นัดครั้งแรก'];
+  const channels=['LINE OA','SMS','โทรศัพท์','อีเมล','ไม่มีข้อมูลติดต่อ'];
+  const responses=['ไม่เคยส่ง','ตอบยืนยันมา','อ่านแต่ไม่ตอบ','ติดต่อไม่ได้','ขอเลื่อนนัด'];
+  document.getElementById('patientId').value='HN-'+Math.floor(10000+Math.random()*89999);
+  document.getElementById('patientName').value='Patient '+String.fromCharCode(65+Math.floor(Math.random()*20));
+  document.getElementById('department').value=pick(depts); document.getElementById('visitType').value=pick(visits);
+  document.getElementById('age').value=Math.floor(8+Math.random()*78); document.getElementById('distance').value=Math.floor(Math.random()*55);
+  document.getElementById('pastNoShow').value=Math.floor(Math.random()*5); document.getElementById('pastShow').value=Math.floor(1+Math.random()*12);
+  document.getElementById('daysUntil').value=Math.floor(1+Math.random()*21); document.getElementById('leadTime').value=Math.floor(5+Math.random()*95);
+  document.getElementById('travelCost').value=Math.floor(20+Math.random()*430); document.getElementById('contactChannel').value=pick(channels); document.getElementById('lastResponse').value=pick(responses);
+  document.getElementById('timeSlot').value=pick(['เช้า 08:00-10:00','สาย 10:00-12:00','บ่าย 13:00-15:00','เย็น 15:00-17:00']);
+  document.getElementById('chronic').checked=Math.random()>.5; document.getElementById('elderlySupport').checked=Math.random()>.7; document.getElementById('badWeather').checked=Math.random()>.75; document.getElementById('insuranceIssue').checked=Math.random()>.8;
+  predictSingle();
+}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+
+function loadDemoData(){
+  const raw = [
+    ['HN-1001','Patient A','อายุรกรรม',61,12,1,6,3,22,'LINE OA','อ่านแต่ไม่ตอบ'],
+    ['HN-1002','Patient B','กายภาพบำบัด',44,31,3,2,2,61,'SMS','ติดต่อไม่ได้'],
+    ['HN-1003','Patient C','ทันตกรรม',28,7,0,8,6,14,'LINE OA','ตอบยืนยันมา'],
+    ['HN-1004','Patient D','จิตเวช',35,24,2,3,1,48,'โทรศัพท์','อ่านแต่ไม่ตอบ'],
+    ['HN-1005','Patient E','โรคเรื้อรัง NCD',72,18,1,9,10,55,'LINE OA','ไม่เคยส่ง'],
+    ['HN-1006','Patient F','สูตินรีเวช',31,5,0,4,12,20,'SMS','ตอบยืนยันมา'],
+    ['HN-1007','Patient G','กุมารเวช',7,27,1,2,4,33,'โทรศัพท์','ไม่เคยส่ง'],
+    ['HN-1008','Patient H','ศัลยกรรม',58,42,4,1,1,70,'ไม่มีข้อมูลติดต่อ','ติดต่อไม่ได้'],
+    ['HN-1009','Patient I','อายุรกรรม',66,9,0,10,7,28,'LINE OA','ตอบยืนยันมา'],
+    ['HN-1010','Patient J','กายภาพบำบัด',55,35,2,4,5,64,'SMS','อ่านแต่ไม่ตอบ'],
+    ['HN-1011','Patient K','ทันตกรรม',23,16,1,1,2,12,'อีเมล','ไม่เคยส่ง'],
+    ['HN-1012','Patient L','โรคเรื้อรัง NCD',69,26,3,5,3,73,'โทรศัพท์','ขอเลื่อนนัด'],
+    ['HN-1013','Patient M','จิตเวช',41,11,0,7,9,36,'LINE OA','ไม่เคยส่ง'],
+    ['HN-1014','Patient N','อายุรกรรม',77,30,2,6,2,51,'SMS','อ่านแต่ไม่ตอบ'],
+    ['HN-1015','Patient O','กุมารเวช',10,3,0,6,8,15,'LINE OA','ตอบยืนยันมา'],
+    ['HN-1016','Patient P','ทันตกรรม',36,44,2,2,11,47,'โทรศัพท์','ไม่เคยส่ง'],
+    ['HN-1017','Patient Q','ศัลยกรรม',62,19,1,5,6,65,'LINE OA','อ่านแต่ไม่ตอบ'],
+    ['HN-1018','Patient R','กายภาพบำบัด',49,50,4,3,1,80,'ไม่มีข้อมูลติดต่อ','ติดต่อไม่ได้']
+  ];
+  patients = raw.map((r,i)=>{const p={id:r[0],name:r[1],dept:r[2],age:r[3],distance:r[4],pastNoShow:r[5],pastShow:r[6],daysUntil:r[7],leadTime:r[8],channel:r[9],response:r[10],visitType:i%3===0?'ติดตามอาการ':i%3===1?'กายภาพต่อเนื่อง':'ตรวจเฉพาะทาง',timeSlot:i%4===0?'เช้า 08:00-10:00':i%4===1?'สาย 10:00-12:00':i%4===2?'บ่าย 13:00-15:00':'เย็น 15:00-17:00',travelCost:40+r[4]*8,chronic:i%2===0,elderlySupport:r[3]>70,badWeather:i%5===0,insuranceIssue:i%7===0,status:'ยังไม่ส่ง'};return {...p,...modelPredict(p)}}).sort((a,b)=>b.priority-a.priority);
+  renderAll();
+}
+function runBatchPrediction(){patients=patients.map(p=>({...p,...modelPredict(p)})).sort((a,b)=>b.priority-a.priority);renderAll();}
+function clearBatch(){patients=[];renderAll();}
+function renderAll(){renderBatchTable();renderMetrics();renderReminderTable();renderQueue();drawRiskChart();drawDeptChart();updateThreshold();}
+function renderBatchTable(){
+  const tb=document.querySelector('#batchTable tbody');
+  if(!patients.length){tb.innerHTML='<tr><td colspan="7" class="hint">ยังไม่มีข้อมูล กดโหลดข้อมูลตัวอย่างหรือนำเข้า CSV</td></tr>';return;}
+  tb.innerHTML=patients.map((p,i)=>{const c=classify(p.risk);return `<tr><td class="nowrap"><b>#${i+1}</b><br><span class="pill blue">${p.priority}</span></td><td><b>${p.id}</b><br>${p.name}</td><td>${p.dept}<br><span class="hint">${p.visitType}</span></td><td><span class="pill ${c.cls==='critical'||c.cls==='high'?'red':c.cls==='mid'?'orange':'green'}">${pct(p.risk)}</span><br><span class="hint">${c.text}</span></td><td>${p.reasons.join('<br>')}</td><td>${recommendAction(p)}</td><td><span class="pill gray">${p.status||'ยังไม่ส่ง'}</span><div class="smallActions"><button class="ghost" onclick="markStatus(${i},'ส่งแล้ว')">ส่ง</button><button class="ghost" onclick="markStatus(${i},'ยืนยันนัด')">ยืนยัน</button><button class="ghost" onclick="markStatus(${i},'ขอเลื่อน')">เลื่อน</button></div></td></tr>`}).join('');
+}
+function recommendAction(p){if(p.risk>=.75)return 'โทร + LINE/SMS + เตรียม waitlist'; if(p.risk>=.55)return 'ส่ง reminder + ติดตามถ้าไม่ตอบ'; if(p.risk>=.32)return 'ส่ง reminder อัตโนมัติ'; return 'ส่ง reminder ปกติ';}
+function markStatus(i,s){patients[i].status=s;renderAll();}
+function renderMetrics(){
+  const total=patients.length, high=patients.filter(p=>p.risk>=.55).length, reminder=patients.filter(p=>p.risk>=.32).length;
+  const expected=patients.reduce((a,p)=>a+p.risk,0);
+  document.getElementById('mTotal').textContent=total; document.getElementById('mHigh').textContent=high; document.getElementById('mReminder').textContent=reminder; document.getElementById('mExpected').textContent=expected.toFixed(1);
+  const saved=patients.reduce((a,p)=>a+(p.risk>=.32?p.recover:0),0);
+  document.getElementById('topRisk').textContent=high; document.getElementById('savedSlots').textContent=Math.round(saved); document.getElementById('workload').textContent=(reminder*3)+' นาที';
+  document.getElementById('qRisk').textContent=high; document.getElementById('qRecover').textContent=Math.round(saved); document.getElementById('qOpen').textContent=patients.filter(p=>p.risk>=.75 && p.status!=='ยืนยันนัด').length; document.getElementById('qMoney').textContent=(Math.round(saved*850)).toLocaleString('th-TH')+' บาท';
+  document.getElementById('aNoShowRate').textContent= total?pct(expected/total):'0%'; document.getElementById('aReduced').textContent= total?pct(saved/Math.max(1,expected)):'0%'; document.getElementById('aWork').textContent=(reminder*3/60).toFixed(1)+' ชม.'; document.getElementById('aAccess').textContent=document.getElementById('qOpen').textContent;
+}
+function renderQueue(){
+  const urgent=patients.filter(p=>p.risk>=.55).slice(0,8);
+  document.getElementById('urgentQueue').innerHTML = urgent.length?urgent.map(p=>`<div class="scoreLine"><strong>${p.id} ${p.dept}</strong><span>${pct(p.risk)}</span></div>`).join(''):'<div class="notice">ยังไม่มีคิวเสี่ยงสูง</div>';
+  document.getElementById('waitlistBox').innerHTML = waitlist.map(w=>`<div class="scoreLine"><strong>${w.name} | ${w.dept}</strong><span class="pill ${w.urgency==='สูง'?'red':'orange'}">${w.urgency} ${w.days} วัน</span></div>`).join('');
+}
+function matchWaitlist(){
+  const open=patients.filter(p=>p.risk>=.75 && p.status!=='ยืนยันนัด');
+  if(!open.length){document.getElementById('waitlistBox').innerHTML='<div class="notice ok">ยังไม่มีคิวที่ต้องเปิดให้ waitlist ตอนนี้</div>';return;}
+  const matches=open.map(p=>{const w=waitlist.filter(x=>x.dept===p.dept).sort((a,b)=>b.days-a.days)[0] || waitlist.sort((a,b)=>b.days-a.days)[0];return `<div class="step"><div class="dot">✓</div><div><strong>${p.id} (${p.dept}) → ${w.name}</strong><small>จับคู่ waitlist ตามแผนก/ความเร่งด่วน หากผู้ป่วยเดิมเลื่อนนัดหรือไม่ยืนยัน</small></div></div>`}).join('');
+  document.getElementById('waitlistBox').innerHTML=matches;
+}
+function simulateConfirmations(){patients=patients.map(p=>{if(p.risk<.4)return {...p,status:'ยืนยันนัด'}; if(Math.random()<p.recover)return {...p,status:'ยืนยันนัด'}; if(p.risk>.75 && Math.random()>.5)return {...p,status:'ขอเลื่อน'}; return {...p,status:'ไม่ตอบ'};});renderAll();}
+function renderReminderTable(){
+  const tb=document.querySelector('#reminderTable tbody');
+  const list=patients.filter(p=>p.risk>=.32).sort((a,b)=>b.priority-a.priority);
+  if(!list.length){tb.innerHTML='<tr><td colspan="5" class="hint">ยังไม่มีรายการ reminder</td></tr>';return;}
+  tb.innerHTML=list.map((p,i)=>`<tr><td><b>${p.id}</b><br>${p.name}</td><td>${pct(p.risk)}</td><td>${p.channel}</td><td>แจ้งเตือนนัด ${p.dept} วันที่ ${thaiDatePlus(p.daysUntil)} กรุณายืนยันหรือขอเลื่อนนัด</td><td><span class="pill gray">${p.status}</span></td></tr>`).join('');
+}
+function sendAllReminders(){patients=patients.map(p=>p.risk>=.32?{...p,status:'ส่งแล้ว'}:p);renderAll();alert('จำลองส่ง reminder ให้ผู้ป่วยที่ risk ≥ 32% แล้ว');}
+function generateCallList(){
+  const call=patients.filter(p=>p.risk>=.55 && p.status!=='ยืนยันนัด');
+  document.querySelector('#reminderTable tbody').innerHTML=call.map(p=>`<tr><td><b>${p.id}</b><br>${p.name}</td><td>${pct(p.risk)}</td><td>โทรศัพท์/เจ้าหน้าที่</td><td>Call script: สวัสดีค่ะ/ครับ โทรแจ้งเตือนนัด ${p.dept} วันที่ ${thaiDatePlus(p.daysUntil)} ไม่ทราบว่าสะดวกมาตามนัดหรือประสงค์เลื่อนนัด?</td><td><span class="pill red">Call list</span></td></tr>`).join('') || '<tr><td colspan="5">ไม่มีรายชื่อที่ต้องโทร</td></tr>';
+}
+function fillSampleCSV(){document.getElementById('csvInput').value='HN-2001,Patient X,อายุรกรรม,61,12,1,6,3,22,LINE OA,อ่านแต่ไม่ตอบ\nHN-2002,Patient Y,กายภาพบำบัด,44,31,3,2,2,61,SMS,ติดต่อไม่ได้\nHN-2003,Patient Z,ทันตกรรม,28,7,0,8,6,14,LINE OA,ตอบยืนยันมา';}
+function importCSV(){
+  const text=document.getElementById('csvInput').value.trim(); if(!text)return;
+  const rows=text.split(/\n+/).map(line=>line.split(',').map(x=>x.trim()));
+  rows.forEach((r,i)=>{if(r.length<11)return; const p={id:r[0],name:r[1],dept:r[2],age:+r[3],distance:+r[4],pastNoShow:+r[5],pastShow:+r[6],daysUntil:+r[7],leadTime:+r[8],channel:r[9],response:r[10],visitType:'ติดตามอาการ',timeSlot:'เช้า 08:00-10:00',travelCost:40+(+r[4])*8,chronic:false,elderlySupport:+r[3]>70,badWeather:false,insuranceIssue:false,status:'ยังไม่ส่ง'};patients.push({...p,...modelPredict(p)});});
+  patients.sort((a,b)=>b.priority-a.priority);renderAll();
+}
+function downloadCSV(){
+  const header='patient_id,name,department,risk,priority,recover,reasons,status\n';
+  const body=patients.map(p=>[p.id,p.name,p.dept,pct(p.risk),p.priority,pct(p.recover),`"${p.reasons.join('; ')}"`,p.status].join(',')).join('\n');
+  const blob=new Blob([header+body],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='no_show_prediction_export.csv'; a.click(); URL.revokeObjectURL(a.href);
+}
+function drawRiskChart(){
+  const c=document.getElementById('riskChart'); if(!c)return; const ctx=c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height); drawAxes(ctx,c.width,c.height);
+  const bins=[0,0,0,0]; patients.forEach(p=>{if(p.risk<.32)bins[0]++;else if(p.risk<.55)bins[1]++;else if(p.risk<.75)bins[2]++;else bins[3]++;});
+  const labels=['Low','Medium','High','Critical']; const max=Math.max(1,...bins); const bw=120; bins.forEach((v,i)=>{const h=v/max*170; const x=80+i*190; const y=220-h; ctx.fillRect(x,y,bw,h); ctx.fillText(labels[i],x+38,242); ctx.fillText(v,x+52,y-8);});
+  ctx.fillText('Risk Distribution',20,24);
+}
+function drawDeptChart(){
+  const c=document.getElementById('deptChart'); if(!c)return; const ctx=c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height); drawAxes(ctx,c.width,c.height);
+  const map={}; patients.forEach(p=>{map[p.dept]=(map[p.dept]||0)+p.risk}); const entries=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,6); const max=Math.max(1,...entries.map(e=>e[1]));
+  entries.forEach((e,i)=>{const w=e[1]/max*650; const y=50+i*30; ctx.fillRect(170,y,w,18); ctx.fillText(e[0],20,y+14); ctx.fillText(e[1].toFixed(1),180+w,y+14);}); ctx.fillText('Expected No-show Load by Department',20,24);
+}
+function drawAxes(ctx,w,h){ctx.font='14px Segoe UI';ctx.fillStyle='#1769e0';ctx.strokeStyle='#dce7f5';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(45,30);ctx.lineTo(45,h-35);ctx.lineTo(w-20,h-35);ctx.stroke();ctx.fillStyle='#102033';}
+function updateThreshold(){
+  const t=Number(document.getElementById('threshold').value)/100; document.getElementById('thresholdText').textContent=Math.round(t*100)+'%';
+  const send=patients.filter(p=>p.risk>=t); const miss=patients.filter(p=>p.risk<t && p.risk>=.55).length; const save=send.reduce((a,p)=>a+p.recover,0);
+  document.getElementById('tSend').textContent=send.length; document.getElementById('tMiss').textContent=miss; document.getElementById('tWork').textContent=send.length*3+' นาที'; document.getElementById('tSave').textContent=Math.round(save);
+}
+function goTab(id){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===id)); if(id==='analytics'){drawDeptChart()} if(id==='batch'){drawRiskChart()} }
+function copyText(id){const el=document.getElementById(id); el.select(); document.execCommand('copy'); alert('คัดลอกข้อความแล้ว');}
+
+loadDemoData();
+predictSingle();
+</script>
+</body>
+</html>
